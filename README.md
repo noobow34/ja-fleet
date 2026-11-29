@@ -1159,6 +1159,7 @@ FR24 の巡回は、いまの FR24 の画面（Inertia.js の JSON）を読む�
 ### ダンプからのフライト（`adsb_flight`）
 
 adsb.lol の履歴ダンプ1日（UTC。日本時間ではその日の 9:00〜翌 9:00）分の軌跡を、1機・1本ずつのフライトにした記録です。
+**残すのは直近14日分**（`RefreshAdsbFlight.RETENTION_DAYS`）で、取り込むたびにそれより古いデータ日を消します。過去の便を読むのは整備入りの判定（最後の便を14日さかのぼって探す）だけで、画面は使わないためです（DB とバックアップの容量を抑える）。
 取得元が adsb.lol のときは、稼働状況（`working_status`）をこの記録から作ります（[稼働状況の取得元](#稼働状況の取得元)）。
 同じ日を流し直すと、その日の行は入れ替わります。ダンプのレジで `aircraft_hex` も覚えます。
 
@@ -1188,6 +1189,8 @@ adsb.lol の履歴ダンプ1日（UTC。日本時間ではその日の 9:00〜�
   映っていなかったもの・callsign が空のもの・ANA ウイングス（そのあと `EH` に直した）・トキエア（`BV`）
 - 1日分（約800機・約3,000便）の解析と保存は10秒ほど。時間のほとんどはダンプ（約3GiB）の取得
 - `scheduler_def` の行は無いので、`/Scheduler` から有効にする（例 毎日 13:00 は `0 0 13 * * ?`）
+
+**バックアップ**（サーバーの `backup_db.sh` と毎時のダンプ。設定リポジトリ `ja-fleet.noobow.me` で管理）は、路線と空港（`flight_route`・`airport`）のデータを入れません（定義だけ）。復元したら `/Scheduler` で `RefreshFlightRouteJob` を「今すぐ実行」して入れ直してください。
 
 主なテーブル・ビューは `JAFleet.Commons` の `JAFleetContext` を参照してください
 （`aircraft`、`aircraft_view`、`aircraft_history`、`aircraft_photo`、`working_status`、

@@ -16,6 +16,16 @@ namespace JAFleet.Batch
         public static bool Processing { get; private set; }
 
         /// <summary>
+        /// adsb_flight を何日分残すか。過去の便を読むのは整備入りの判定（AdsbWorkingStatus が最後の便を探す）だけで、
+        /// それが LAST_FLIGHT_LOOKBACK_DAYS 日さかのぼるので同じ日数にする。画面は adsb_flight を使わない。
+        /// DB とバックアップの容量を抑えるため、取り込むたびにこれより古い日を消す
+        /// </summary>
+        public const int RETENTION_DAYS = AdsbWorkingStatus.LAST_FLIGHT_LOOKBACK_DAYS;
+
+        /// <summary>dataDate を取り込んだときに消す境目（これより前のデータ日を消す）</summary>
+        public static DateOnly RetentionCutoff(DateOnly dataDate) => dataDate.AddDays(-RETENTION_DAYS);
+
+        /// <summary>
         /// ログを1行出す。/Scheduler の「実行中」の欄にも最新の1行として出す（JobActivity）。
         /// 1回分のログは全部このインスタンスの名前と ID で出るので、journalctl で追いやすい
         /// </summary>
@@ -150,6 +160,8 @@ namespace JAFleet.Batch
             result.Learned = learned;
 
             await context.AdsbFlights.Where(f => f.DataDate == dataDate).ExecuteDeleteAsync(ct);
+            var cutoff = RetentionCutoff(dataDate);
+            result.DeletedOldFlights = await context.AdsbFlights.Where(f => f.DataDate < cutoff).ExecuteDeleteAsync(ct);
             context.AdsbFlights.AddRange(collector.Rows);
             await context.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
@@ -228,6 +240,8 @@ namespace JAFleet.Batch
         public int MatchedByHex { get; set; }
         public int Unmatched { get; set; }
         public HexLearnResult? Learned { get; set; }
+        /// <summary>保存期間（RETENTION_DAYS 日）を過ぎて消した行数</summary>
+        public int DeletedOldFlights { get; set; }
         public IReadOnlyDictionary<string, DateTime> TestFlights { get; set; } = new Dictionary<string, DateTime>();
 
         public string ToSummary()
@@ -238,7 +252,8 @@ namespace JAFleet.Batch
             }
             return $"adsb.lol のダンプ（{DataDate:yyyy-MM-dd} UTC）: 日本の機体の軌跡 {JapanTraceCount} 件、" +
                 $"JAFleet の機体 {SeenAircraftCount} 機（hex で当てた {MatchedByHex}）、うち飛んだ {AircraftCount} 機・{FlightCount} 便。" +
-                $"結び付かなかった軌跡 {Unmatched} 件。hex の新規 {Learned?.Added.Count ?? 0}・変更 {Learned?.Changed.Count ?? 0}";
+                $"結び付かなかった軌跡 {Unmatched} 件。hex の新規 {Learned?.Added.Count ?? 0}・変更 {Learned?.Changed.Count ?? 0}。" +
+                $"{RefreshAdsbFlight.RETENTION_DAYS}日より前の記録を {DeletedOldFlights} 行消した";
         }
     }
 }
