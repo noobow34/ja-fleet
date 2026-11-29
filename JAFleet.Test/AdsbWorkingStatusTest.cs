@@ -134,8 +134,9 @@ namespace JAFleet.Test
         public void adsb_flightは整備入りの判定がさかのぼる日数だけ残す()
         {
             Assert.AreEqual(AdsbWorkingStatus.LAST_FLIGHT_LOOKBACK_DAYS, RefreshAdsbFlight.RETENTION_DAYS);
-            //11/29 を取り込んだら、11/15 は残り（整備入りの判定は 11/15〜11/29 を見る）、11/14 より前は消える
-            Assert.AreEqual(new DateOnly(2026, 11, 15), RefreshAdsbFlight.RetentionCutoff(new DateOnly(2026, 11, 29)));
+            //11/29 を取り込んだら、11/22 は残り（整備入りの判定は 11/22〜11/29 を見る）、11/21 より前は消える
+            Assert.AreEqual(7, RefreshAdsbFlight.RETENTION_DAYS);
+            Assert.AreEqual(new DateOnly(2026, 11, 22), RefreshAdsbFlight.RetentionCutoff(new DateOnly(2026, 11, 29)));
         }
 
         [TestMethod]

@@ -25,8 +25,12 @@ namespace JAFleet.Batch
         public const double MAINTE_NEAR_KM = 150;
         public const int MAINTE_NEAR_ALTITUDE = 10000;
 
-        /// <summary>整備入りを見るとき、最後の便をさかのぼって探す日数</summary>
-        public const int LAST_FLIGHT_LOOKBACK_DAYS = 14;
+        /// <summary>
+        /// 整備入りを見るとき、最後の便をさかのぼって探す日数。
+        /// 稼働 → 非稼働に落ちるのは最後の便から3日目の取り込みなので、ふだんは3日分で足りる。
+        /// ダンプが数日遅れても判定できるよう7日にしている（それより古ければ working_status.to_ap だけで判定する）
+        /// </summary>
+        public const int LAST_FLIGHT_LOOKBACK_DAYS = 7;
 
         /// <summary>
         /// dataDate（UTC）の取り込みが終わったあとに呼ぶ。SaveChanges まで行い、Slack に流す通知の内容を返す。
